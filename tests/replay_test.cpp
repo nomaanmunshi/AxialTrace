@@ -215,3 +215,19 @@ TEST(Replay, IgnoresPhysicsEvenWhenControllerOutputIsFaulty) {
         EXPECT_EQ(actual[i].reason, expected[i].reason);
     }
 }
+
+TEST(Replay, SummaryNamesStopTicksForCorrectAndDelayedRuns) {
+    Replay correct{2, {{0,80,0,1,false},{1,80,0,1,false},{2,80,0,0,true}}};
+    const auto good = analyze(correct);
+    EXPECT_EQ(good.expected_stop, 2);
+    EXPECT_EQ(good.observed_stop, 2);
+    EXPECT_TRUE(good.violations.empty());
+    correct.rows[2].stopped = false;
+    correct.rows[2].command = 1;
+    correct.rows.push_back({3,80,0,0,true});
+    const auto late = analyze(correct);
+    EXPECT_EQ(late.expected_stop, 2);
+    EXPECT_EQ(late.observed_stop, 3);
+    ASSERT_FALSE(late.violations.empty());
+    EXPECT_EQ(late.violations.front().tick, 2);
+}
