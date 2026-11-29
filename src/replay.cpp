@@ -2,6 +2,9 @@
 #include <array>
 #include <charconv>
 #include <istream>
+#include <ostream>
+#include <iomanip>
+#include <utility>
 #include <stdexcept>
 #include <string_view>
 
@@ -58,7 +61,7 @@ Replay read_replay(std::istream& input) {
     return replay;
 }
 
-std::vector<Violation> verify(const Replay& replay) {
+Verification analyze(const Replay& replay) {
     if (replay.quiet_ticks < 1 || replay.rows.empty())
         throw std::runtime_error("invalid replay");
     int deadline = -1;
@@ -86,5 +89,24 @@ std::vector<Violation> verify(const Replay& replay) {
         if (expected && row.command != 0)
             issues.push_back({row.tick, deadline, observed, "nonzero command after stop deadline"});
     }
-    return issues;
+    return {deadline, observed, std::move(issues)};
+}
+
+std::vector<Violation> verify(const Replay& replay) {
+    return analyze(replay).violations;
+}
+
+void write_verification(std::ostream& out, const Replay& replay) {
+    const auto result = analyze(replay);
+    out << "{\"passed\":" << (result.violations.empty() ? "true" : "false")
+        << ",\"expected_stop\":" << result.expected_stop
+        << ",\"observed_stop\":" << result.observed_stop
+        << ",\"quiet_limit\":" << replay.quiet_ticks
+        << ",\"recorded_ticks\":" << replay.rows.size() << ",\"violations\":[";
+    for (size_t i = 0; i < result.violations.size(); ++i) {
+        const auto& issue = result.violations[i];
+        if (i) out << ',';
+        out << "{\"tick\":" << issue.tick << ",\"reason\":" << std::quoted(issue.reason) << '}';
+    }
+    out << "]}";
 }
