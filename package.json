@@ -1,0 +1,8 @@
+{
+  "name": "axialtrace-viewer",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "python3 tools/serve.py --port ${PORT:-3000}"
+  }
+}

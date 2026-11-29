@@ -1,0 +1,36 @@
+
+$ ./build/axialtrace --version
+AxialTrace 1.0.0
+
+The default fault starts at tick 7. Predict a stop at tick 19.
+
+$ ./build/axialtrace verify build/walkthrough/jam.csv
+PASS 32 recorded ticks (checked window only)
+
+$ awk -F, $7 == 1 {print "observed_stop=" $1; exit} build/walkthrough/jam.csv
+observed_stop=19
+
+Move the fault to tick 20. Predict a stop at tick 32.
+
+$ ./build/axialtrace verify build/walkthrough/frozen20.csv
+PASS 48 recorded ticks (checked window only)
+
+$ awk -F, $7 == 1 {print "observed_stop=" $1; exit} build/walkthrough/frozen20.csv
+observed_stop=32
+
+At speed 100 the last encoder change is tick 5. Predict a stop at tick 17.
+
+$ ./build/axialtrace verify build/walkthrough/slow.csv
+PASS 32 recorded ticks (checked window only)
+
+$ awk -F, $7 == 1 {print "observed_stop=" $1; exit} build/walkthrough/slow.csv
+observed_stop=17
+
+The saved delayed controller should fail at tick 12, with its stop observed at 13.
+
+$ ./build/axialtrace verify tests/fixtures/delayed_controller.csv
+tick=12 expected_stop=12 observed_stop=13 stop flag missing
+tick=12 expected_stop=12 observed_stop=13 nonzero command after stop deadline
+
+Walkthrough passed. Inspect CSV stop rows with:
+  awk -F, '$7 == 1 {print; exit}' build/walkthrough/jam.csv

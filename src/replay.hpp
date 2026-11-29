@@ -21,5 +21,13 @@ struct Violation {
     std::string reason;
 };
 
+struct Verification {
+    int expected_stop = -1;
+    int observed_stop = -1;
+    std::vector<Violation> violations;
+};
+
+Verification analyze(const Replay& replay);
+void write_verification(std::ostream& out, const Replay& replay);
 Replay read_replay(std::istream& input);
 std::vector<Violation> verify(const Replay& replay);

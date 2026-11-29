@@ -43,3 +43,5 @@ struct Sample {
 std::vector<Sample> simulate(std::string_view scenario, int fault_tick = 7, int ticks = 64,
                              std::optional<int> speed = std::nullopt);
 void write_trace(std::ostream& out, const std::vector<Sample>& samples);
+
+void write_trace_json(std::ostream& out, const std::vector<Sample>& samples);
