@@ -33,7 +33,7 @@ The fault at tick 51 stops on the final recorded tick, 63. For a fault at tick 5
 
 ## Verification
 
-- 30 GoogleTest cases plus one CLI integration check.
+- 30 GoogleTest cases plus CLI and walkthrough integration checks.
 - 256 fault runs across both fault types, speeds 100 and 1,000, and start ticks 0 through 63.
 - 18,020 combinations of speed, starting encoder phase and direction, with 120 controller updates per combination.
 - Independent replay still rejects the one-tick-late fixture with expected tick 12 and observed tick 13.
@@ -47,4 +47,10 @@ sh demo.sh
 
 ## Remaining release work
 
-Run the update on macOS, review the demonstration output, record the terminal walkthrough, then create the reviewed release tag. The verifier checks the recorded window using the policy declared by the trace. Physical modeling and trace authenticity remain outside that check.
+The November 11 update passed on macOS. On November 25 the release preparation added CLI help/version output, a tested walkthrough, a captured transcript, and an edited 90-second terminal video. Run the updated checks on macOS and publish the tag from the user repository. The verifier checks the recorded window using the policy declared by the trace. Physical modeling and trace authenticity remain outside that check.
+
+## Visual replay completion
+
+The 1.0.0 update adds live and recorded-example viewers, C++ JSON export, ten HTTP integration cases and a generated-recording consistency check. The full suite now has 35 CTest entries.
+
+Live playback and verification controls were inspected in Chrome. The narrow layout was inspected in a 390-pixel iframe, including the failure at tick 12 with the stop observed at tick 13. Recorded mode was inspected separately and labelled explicitly. See release-v1.0.0.md for platform and modeling limits.
