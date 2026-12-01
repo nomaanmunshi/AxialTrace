@@ -26,6 +26,7 @@ const descriptions = {
 const state = {
   recorded:
     location.protocol === "file:" ||
+    location.hostname.endsWith(".github.io") ||
     new URLSearchParams(location.search).get("mode") === "recorded",
   trace: null,
   index: 0,
