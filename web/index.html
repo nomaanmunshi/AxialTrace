@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#201b18" />
+    <meta name="description" content="A C++ motion simulation project. Explore sensor failures, inspect controller decisions and replay the evidence with an independent verifier." />
     <title>AxialTrace — motion, measured.</title>
     <link rel="stylesheet" href="style.css" />
     <script src="recordings.js" defer></script>
@@ -17,8 +18,8 @@
           ><span>AxialTrace<small>Motion & verification</small></span></a
         >
         <nav aria-label="Main navigation">
-          <a class="active" href="#lab">Replay lab</a
-          ><a href="#about">How it works</a
+          <a href="#problem">The problem</a><a class="active" href="#lab">Replay lab</a
+          ><a href="#evidence">The evidence</a
           ><a
             href="https://github.com/nomaanmunshi/AxialTrace"
             target="_blank"
@@ -29,10 +30,10 @@
         <span class="engine" id="engine-state">Connecting to engine</span>
       </header>
       <main id="top">
-        <section class="intro">
+        <section class="intro" aria-labelledby="hero-title">
           <div>
             <p class="eyebrow">A C++ motion simulation</p>
-            <h1>See the fault.<br /><em>Trace the decision.</em></h1>
+            <h1 id="hero-title">See the fault.<br /><em>Trace the decision.</em></h1>
           </div>
           <div class="intro-copy">
             <p>
@@ -43,9 +44,22 @@
               Move a virtual axis. Freeze its sensor. Replay the evidence, one
               tick at a time.
             </p>
-            <a class="text-link" href="#lab">Explore the simulation</a>
+            <div class="hero-actions"><a class="story-button" href="#lab">Open the replay lab <span aria-hidden="true">↗</span></a><a class="text-link" href="#problem">Understand the problem</a></div>
           </div>
         </section>
+        <figure class="hero-machine" aria-label="Illustration of a carriage on a linear rail">
+          <div class="machine-topline"><span class="eyebrow">One axis. Every decision visible.</span><span class="mono">C++17 / FIXED-STEP SIMULATION</span></div>
+          <div class="machine-scene" aria-hidden="true"><div class="machine-track"><span class="track-end start"></span><span class="track-end end"></span><div class="machine-carriage"><i></i><i></i><i></i><i></i></div><div class="machine-sensor"></div></div><span class="rail-label left">00 / ORIGIN</span><span class="rail-label right">100 / TRAVEL LIMIT</span></div>
+          <figcaption><span>Motion becomes a record.<br><strong>The record becomes evidence.</strong></span><span>Illustrative motion · inspect actual C++ samples in the lab below.</span></figcaption>
+        </figure>
+        <div class="project-facts" aria-label="Project at a glance"><div><strong>C++17</strong><span>Simulation & independent replay</span></div><div><strong>10 ms</strong><span>Fixed simulation time step</span></div><div><strong>7 scenarios</strong><span>From normal motion to faults</span></div><div><strong>35 checks</strong><span>Automated CTest entries</span></div></div>
+        <section class="story-section" id="problem" aria-labelledby="problem-title">
+          <div class="section-heading"><p class="eyebrow">01 / The problem</p><h2 id="problem-title">The sensor says nothing moved.<br><em>Did nothing move?</em></h2><p>A controller only knows what its sensor reports. When that reading stops changing, two very different failures can look exactly the same.</p></div>
+          <div class="comparison-grid"><article class="story-card"><span class="card-index">A / MECHANICAL JAM</span><div class="mini-rail" aria-hidden="true"><span class="mini-carriage jammed"></span><span class="mini-dot"></span></div><h3>The mechanism gets stuck.</h3><p>The carriage cannot move. Its sensor correctly reports the same position, even while the controller asks it to continue.</p><div class="card-reading"><span>Actual position <b>7</b></span><span>Sensor reading <b>7</b></span></div><button class="text-link" data-demo="jam">Inspect the jam <span aria-hidden="true">↗</span></button></article>
+          <article class="story-card"><span class="card-index">B / FROZEN ENCODER</span><div class="mini-rail" aria-hidden="true"><span class="mini-carriage frozen"></span><span class="mini-dot"></span></div><h3>The sensor gets stuck.</h3><p>The carriage keeps moving. The encoder holds its last reading, so the controller loses sight of the physical movement.</p><div class="card-reading"><span>Actual position <b>19</b></span><span>Sensor reading <b>7</b></span></div><button class="text-link" data-demo="frozen">Inspect the frozen sensor <span aria-hidden="true">↗</span></button></article></div>
+          <p class="section-footnote">Both examples at tick 19, with the fault beginning at tick 7. The controller sees identical feedback and requests a stop in both cases.</p>
+        </section>
+        <section class="lab-intro" aria-labelledby="lab-heading"><div><p class="eyebrow">02 / The replay lab</p><h2 id="lab-heading">Follow the motion.<br><em>Find the turning point.</em></h2></div><div><p>Choose a scenario, press Play, then step through the decision. Gold marks the physical position; blue marks what the sensor reports.</p><p class="section-footnote">The online lab replays recorded C++ results. Custom parameters and CSV import are available in the local viewer.</p></div></section>
         <section class="lab" id="lab" aria-label="Interactive trace viewer">
           <aside class="configuration">
             <div class="panel-heading">
@@ -284,6 +298,13 @@
             </p>
           </div>
         </section>
+        <section class="story-section evidence-section" id="evidence" aria-labelledby="evidence-title">
+          <div class="section-heading"><p class="eyebrow">03 / The evidence</p><h2 id="evidence-title">A stop is only useful<br><em>if it happens on time.</em></h2><p>After 12 consecutive quiet intervals, the controller must flag the fault and command zero on that same tick. The verifier derives this deadline independently from commands and measurements.</p></div>
+          <div class="evidence-grid"><article class="deadline-card"><span class="card-index">THE DELIBERATELY FAULTY RECORDING</span><div class="deadline-numbers"><div><span>Expected stop</span><strong>12</strong><small>tick / 120 ms</small></div><span aria-hidden="true">→</span><div><span>Observed stop</span><strong>13</strong><small>tick / 130 ms</small></div></div><p>One tick late. The verifier catches the missing stop flag and the nonzero command at the deadline.</p><button class="story-button" data-demo="fixture">Inspect the missed deadline <span aria-hidden="true">↗</span></button></article><div class="evidence-list"><article><span>01</span><div><h3>Repeat the same experiment.</h3><p>Fixed ticks and integer arithmetic make the same arguments produce the same CSV bytes.</p></div></article><article><span>02</span><div><h3>Check more than the happy path.</h3><p>Tests cover reversal, travel limits, slow rounded readings, fault timing, malformed input and a deliberately delayed stop.</p></div></article><article><span>03</span><div><h3>Keep the evidence inspectable.</h3><p>Download a trace, read its measurements, and check its reported deadline against the C++ source.</p></div></article></div></div>
+          <p class="section-footnote">Verification covers the recorded window and its declared rule. The model is a software experiment; it does not establish safety on physical hardware.</p>
+        </section>
+        <section class="story-section architecture-section" aria-labelledby="architecture-title"><div class="section-heading"><p class="eyebrow">04 / Inside the project</p><h2 id="architecture-title">Small components.<br><em>Clear responsibilities.</em></h2><p>The controller receives the target and encoder reading. Physical ground truth stays outside its interface. A separate verifier reads the recorded decisions.</p></div><div class="architecture-grid"><article><span class="card-index">01 / DECIDE</span><h3>Controller</h3><p>Requests velocity and watches for a loss of measured motion.</p><code>axis.cpp</code></article><article><span class="card-index">02 / MOVE</span><h3>Actuator</h3><p>Applies acceleration limits and updates the physical axis.</p><code>axis.cpp</code></article><article><span class="card-index">03 / MEASURE</span><h3>Encoder</h3><p>Rounds physical position and can freeze its reported value.</p><code>axis.cpp</code></article><article><span class="card-index">04 / CHECK</span><h3>Replay verifier</h3><p>Derives the stop deadline without using the physical position.</p><code>replay.cpp</code></article></div></section>
+        <section class="explore-section" aria-labelledby="explore-title"><p class="eyebrow">05 / Take a closer look</p><h2 id="explore-title">The interface shows the result.<br><em>The source explains the decisions.</em></h2><div class="resource-grid"><a href="https://github.com/nomaanmunshi/AxialTrace"><span class="card-index">THE IMPLEMENTATION ↗</span><h3>Read the source</h3><p>Explore the C++ simulator, independent verifier and regression tests.</p></a><a href="https://github.com/nomaanmunshi/AxialTrace/blob/main/docs/validation.md"><span class="card-index">THE ENGINEERING ↗</span><h3>Read the validation notes</h3><p>Follow the checks, observed results and modeling assumptions.</p></a><a href="https://github.com/nomaanmunshi/AxialTrace#open-the-visual-replay"><span class="card-index">YOUR OWN EXPERIMENT ↗</span><h3>Run it locally</h3><p>Change fault timing, adjust speed or import your own CSV recording.</p></a></div></section>
       </main>
       <footer>
         <a class="brand footer-brand" href="#top"

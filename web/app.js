@@ -582,3 +582,22 @@ function frame(time) {
 }
 requestAnimationFrame(frame);
 requestTrace("/api/simulate", parameters(), names.frozen, 19);
+
+// Guided examples use the same trace-loading path as the lab controls.
+document.querySelectorAll("[data-demo]").forEach((button) => {
+  button.addEventListener("click", async () => {
+    const scenario = button.dataset.demo;
+    if (scenario === "fixture") {
+      await requestTrace("/api/fixture", {}, "One-tick-late stop", 12);
+    } else {
+      $("scenario").value = scenario;
+      $("scenario").dispatchEvent(new Event("change"));
+      $("fault-tick").value = 7;
+      $("fault-slider").value = 7;
+      $("ticks").value = 64;
+      await requestTrace("/api/simulate", parameters(), names[scenario], 19);
+    }
+    $("lab").scrollIntoView({ block: "start" });
+    $("play").focus({ preventScroll: true });
+  });
+});
