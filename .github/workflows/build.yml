@@ -1,11 +1,47 @@
-name: Build and test
+name: Build and verify
 on: [push, pull_request]
+permissions:
+  contents: read
+
 jobs:
-  baseline:
+  verify:
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        include:
+          - os: ubuntu-latest
+            profile: Release
+            flags: ""
+          - os: macos-latest
+            profile: Debug
+            flags: ""
+          - os: ubuntu-latest
+            profile: Debug
+            flags: "-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer"
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - run: sh demo.sh
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Configure C++17 and checks
+        env:
+          CHECK_FLAGS: ${{ matrix.flags }}
+        run: |
+          cmake -S . -B build -DBUILD_TESTING=ON \
+            -DCMAKE_BUILD_TYPE=${{ matrix.profile }} \
+            "-DCMAKE_CXX_FLAGS=-Wall -Wextra -Wpedantic $CHECK_FLAGS"
+      - run: cmake --build build --parallel 2
+      - run: ctest --test-dir build --output-on-failure --output-junit report.xml
+      - name: Check committed measurements against fresh simulations
+        run: |
+          sh experiments/reproduce.sh build
+          python3 experiments/summarize.py build/measurements.csv >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verification-${{ matrix.os }}-${{ matrix.profile }}
+          path: |
+            build/report.xml
+            build/*.csv
