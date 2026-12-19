@@ -115,3 +115,16 @@ execute_process(COMMAND "${PROGRAM}" --version extra
 if(NOT result EQUAL 2)
     message(FATAL_ERROR "Unexpected version arguments were accepted")
 endif()
+
+execute_process(
+    COMMAND "${PROGRAM}" verify "${CMAKE_CURRENT_BINARY_DIR}/short.csv" --simulation-ticks 2
+    RESULT_VARIABLE result ERROR_QUIET)
+if(NOT result EQUAL 2)
+    message(FATAL_ERROR "Truncated recording was accepted as complete")
+endif()
+execute_process(
+    COMMAND "${PROGRAM}" verify "${FIXTURES}/delayed_controller.csv" --simulation-ticks 16 --json
+    RESULT_VARIABLE result OUTPUT_VARIABLE output)
+if(NOT result EQUAL 1 OR NOT output MATCHES "\"passed\":false")
+    message(FATAL_ERROR "Strict JSON replay missed a delayed stop")
+endif()

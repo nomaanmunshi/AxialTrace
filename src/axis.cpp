@@ -20,6 +20,8 @@ void Actuator::step(int command, bool jammed) {
 }
 
 int Encoder::sample(int position, bool frozen) {
+    if (position < 0 || position > 100 * subcounts_per_count)
+        throw std::invalid_argument("encoder position outside rail");
     if (!frozen) last_ = (position + subcounts_per_count / 2) / subcounts_per_count;
     return last_;
 }

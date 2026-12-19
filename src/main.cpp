@@ -9,7 +9,7 @@
 namespace {
 constexpr auto usage =
     "usage: axialtrace SCENARIO [--fault-tick N] [--ticks N] [--speed N] [--json]\n"
-    "       axialtrace verify TRACE.csv [--json]\n"
+    "       axialtrace verify TRACE.csv [--simulation-ticks N] [--json]\n"
     "       axialtrace --help | --version\n"
     "scenarios: forward reversal arrival limits jam frozen slow\n"
     "speed: 100..1000 subcounts/tick; one tick is 10 ms\n";
@@ -34,15 +34,23 @@ int main(int argc, char** argv) {
             return std::cout ? 0 : 2;
         }
         if (std::string_view(argv[1]) == "verify") {
-            const bool json = argc == 4 && std::string_view(argv[3]) == "--json";
-            if (argc != 3 && !json)
-                throw std::invalid_argument("usage: axialtrace verify TRACE.csv [--json]");
+            if (argc < 3) throw std::invalid_argument(usage);
+            std::optional<int> expected;
+            bool json = false;
+            for (int i = 3; i < argc; ++i) {
+                const std::string_view option(argv[i]);
+                if (option == "--json" && !json) json = true;
+                else if (option == "--simulation-ticks" && !expected && i + 1 < argc)
+                    expected = integer(argv[++i]);
+                else throw std::invalid_argument(usage);
+            }
             std::ifstream input(argv[2]);
             if (!input) throw std::runtime_error("cannot open trace");
             const auto replay = read_replay(input);
-            const auto issues = verify(replay);
+            const auto result = expected ? analyze_simulation(replay, *expected) : analyze(replay);
+            const auto& issues = result.violations;
             if (json) {
-                write_verification(std::cout, replay);
+                write_verification(std::cout, replay, result);
                 std::cout << '\n';
                 if (!std::cout) return 2;
                 return issues.empty() ? 0 : 1;
