@@ -1,6 +1,7 @@
 #include "axis.hpp"
 #include "replay.hpp"
 #include <gtest/gtest.h>
+#include <limits>
 #include <fstream>
 #include <sstream>
 
@@ -230,4 +231,47 @@ TEST(Replay, SummaryNamesStopTicksForCorrectAndDelayedRuns) {
     EXPECT_EQ(late.observed_stop, 3);
     ASSERT_FALSE(late.violations.empty());
     EXPECT_EQ(late.violations.front().tick, 2);
+}
+
+TEST(SimulationReplay, AcceptsAllProfilesAtBoundarySpeeds) {
+    for (const auto scenario : {"forward", "reversal", "arrival", "limits", "jam", "frozen", "slow"}) {
+        for (const int speed : {100, 1000}) {
+            std::ostringstream csv;
+            write_trace(csv, simulate(scenario, 7, 128, speed));
+            std::istringstream input(csv.str());
+            EXPECT_TRUE(analyze_simulation(read_replay(input), 128).violations.empty()) << scenario;
+        }
+    }
+}
+
+TEST(SimulationReplay, DetectsSilentEarlyZeroThatMasksTheDeadline) {
+    std::ostringstream csv;
+    write_trace(csv, simulate("jam"));
+    std::istringstream input(csv.str());
+    auto replay = read_replay(input);
+    for (auto& row : replay.rows) {
+        if (row.tick >= 18) {
+            row.command = 0;
+            row.stopped = false;
+        }
+    }
+    EXPECT_TRUE(verify(replay).empty()); // generic replay permits a deliberate pause
+    const auto result = analyze_simulation(replay, 64);
+    ASSERT_FALSE(result.violations.empty());
+    EXPECT_EQ(result.violations.front().tick, 18);
+}
+
+TEST(SimulationReplay, DetectsReversalSpeedChangesAndWrongPolicy) {
+    Replay r{12, {{0,80,0,1000,false},{1,80,1,1000,false}}};
+    for (int command : {-1000, 0, 99, 500, 1001, std::numeric_limits<int>::min()}) {
+        r.rows[1].command = command;
+        EXPECT_FALSE(analyze_simulation(r, 2).violations.empty());
+    }
+    r.rows[1] = {1,1,1,1000,false};
+    EXPECT_FALSE(analyze_simulation(r, 2).violations.empty());
+    r.rows[1].command = 0;
+    EXPECT_TRUE(analyze_simulation(r, 2).violations.empty());
+    EXPECT_THROW(analyze_simulation(r, 3), std::runtime_error);
+    r.quiet_ticks = 13;
+    EXPECT_THROW(analyze_simulation(r, 2), std::runtime_error);
 }

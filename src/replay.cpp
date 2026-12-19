@@ -92,12 +92,48 @@ Verification analyze(const Replay& replay) {
     return {deadline, observed, std::move(issues)};
 }
 
+Verification analyze_simulation(const Replay& replay, int expected_ticks) {
+    if (expected_ticks < 1 || expected_ticks > 100000 ||
+        replay.rows.size() != static_cast<size_t>(expected_ticks))
+        throw std::runtime_error("expected 1..100000 ticks matching the simulation length");
+    // The policy is part of the simulator contract, not chosen by the CSV.
+    if (replay.quiet_ticks != 12)
+        throw std::runtime_error("simulation requires the 12-interval stop policy");
+
+    auto result = analyze(replay);
+    int speed = 0;
+    for (const auto& row : replay.rows) {
+        if (result.expected_stop >= 0 && row.tick >= result.expected_stop) break;
+        // A nonzero integer count error always requests the configured speed.
+        // Check sign, range and consistency independently of the control law.
+        const int command = row.command;
+        const bool at_target = row.target == row.encoder;
+        const bool in_range = (command >= 100 && command <= 1000) ||
+                              (command <= -100 && command >= -1000);
+        if (at_target ? command != 0 :
+            (!in_range || (command > 0) != (row.target > row.encoder))) {
+            result.violations.push_back({row.tick, result.expected_stop, result.observed_stop,
+                                         "command inconsistent with position error"});
+        } else if (!at_target) {
+            const int magnitude = command > 0 ? command : -command;
+            if (speed == 0) speed = magnitude;
+            if (speed != magnitude)
+                result.violations.push_back({row.tick, result.expected_stop, result.observed_stop,
+                                             "command magnitude changed during simulation"});
+        }
+    }
+    return result;
+}
+
 std::vector<Violation> verify(const Replay& replay) {
     return analyze(replay).violations;
 }
 
 void write_verification(std::ostream& out, const Replay& replay) {
-    const auto result = analyze(replay);
+    write_verification(out, replay, analyze(replay));
+}
+
+void write_verification(std::ostream& out, const Replay& replay, const Verification& result) {
     out << "{\"passed\":" << (result.violations.empty() ? "true" : "false")
         << ",\"expected_stop\":" << result.expected_stop
         << ",\"observed_stop\":" << result.observed_stop

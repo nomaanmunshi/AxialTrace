@@ -136,3 +136,10 @@ TEST(Control, FaultAfterArrivalDoesNotTriggerFalseStop) {
         EXPECT_EQ(rows.back().encoder, 80);
     }
 }
+
+TEST(Encoder, RejectsOffRailInputsBeforeRounding) {
+    Encoder sensor;
+    EXPECT_THROW(sensor.sample(std::numeric_limits<int>::max(), false), std::invalid_argument);
+    EXPECT_THROW(sensor.sample(-1, false), std::invalid_argument);
+    EXPECT_EQ(sensor.sample(100000, false), 100);
+}

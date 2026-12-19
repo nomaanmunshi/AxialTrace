@@ -1,0 +1,14 @@
+case,generic_exit,simulation_exit,expected_simulation_exit
+control,0,0,0
+early,1,1,1
+late,1,1,1
+latch_cleared,1,1,1
+drive_after_stop,1,1,1
+wrong_direction,0,1,1
+speed_change,0,1,1
+missing,1,1,1
+silent_pause,0,1,1
+swapped_ticks,2,2,2
+truncated,0,2,2
+corrupt,2,2,2
+policy_changed,1,2,2

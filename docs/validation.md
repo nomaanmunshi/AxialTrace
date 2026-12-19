@@ -1,4 +1,6 @@
-# Validation notes
+# Historical validation notes
+
+See [current timing and replay evidence](verification.md) for the updated suite.
 
 ## Catch-up session 1
 

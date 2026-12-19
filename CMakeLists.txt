@@ -48,4 +48,16 @@ if(BUILD_TESTING)
                 AXIALTRACE_BIN=$<TARGET_FILE:axialtrace>
                 sh ${CMAKE_CURRENT_SOURCE_DIR}/tools/walkthrough.sh)
     endif()
+
+    add_executable(fault_matrix experiments/fault_matrix.cpp)
+    target_link_libraries(fault_matrix PRIVATE axis replay)
+    add_test(NAME Experiment.FaultMatrix COMMAND fault_matrix)
+    add_executable(period_probe experiments/period_probe.cpp)
+    target_link_libraries(period_probe PRIVATE axis)
+    add_test(NAME Experiment.PeriodProbe COMMAND period_probe)
+    if(Python3_Interpreter_FOUND)
+        add_test(NAME Experiment.ReplayMutations
+            COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/experiments/mutate.py
+                $<TARGET_FILE:axialtrace>)
+    endif()
 endif()

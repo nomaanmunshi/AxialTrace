@@ -28,6 +28,9 @@ struct Verification {
 };
 
 Verification analyze(const Replay& replay);
+// Strict contract for recordings made by the fixed-speed v2 simulator.
+Verification analyze_simulation(const Replay& replay, int expected_ticks);
+void write_verification(std::ostream& out, const Replay& replay, const Verification& result);
 void write_verification(std::ostream& out, const Replay& replay);
 Replay read_replay(std::istream& input);
 std::vector<Violation> verify(const Replay& replay);
